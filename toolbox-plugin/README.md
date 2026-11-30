@@ -44,15 +44,19 @@ game's permissions. This DLL is not code-signed.
    **General tracking:** pick it, then **Start tracking** / **Stop tracking**. This makes your position and zone trail
    public on the TIPS map until you stop, with no run behind it.
 4. Optional (runner tracking): tick **Share my position on the map (x/y)**. Off by default.
-5. *Position check* in the panel shows the map, your x/y and the map bounds, so you can see they move as you walk.
+5. Optional (both modes): tick **Show the character I'm playing**. Off by default. While tracking, TIPS shows that
+   character's name instead of your shop's first in-game name: on the map, and during a run wherever the site says
+   whom to whisper.
+6. *Position check* in the panel shows the map, your x/y and the map bounds, so you can see they move as you walk.
 
-Settings (token, share, mode) are saved by Toolbox in `plugins\TIPS Tracker.json`.
+Settings (token, share, show character, mode) are saved by Toolbox in `plugins\TIPS Tracker.json`.
 
 ## What it sends
 
 Only between Start and End, over HTTPS to `https://tips-run.com`: the map ID, whether it is a town or explorable, a
-random session ID and, if sharing, x/y inside the map (plus a once-a-second trail while sharing). Never a name,
-account, party or chat. The protocol is `docs/tracker-protocol.md` in the tips-run repo.
+random session ID and, if sharing, x/y inside the map (plus a once-a-second trail while sharing). The name of the
+character you are playing only if you switch that on; it is not read otherwise. Never an account, party or chat. The
+protocol is `docs/tracker-protocol.md` in the tips-run repo.
 
 ## Build and test
 

@@ -554,3 +554,85 @@ TEST(shutdown_ends_an_active_run_once)
     r.engine.shutdown();
     CHECK(r.tr.count("/end") == 1);
 }
+
+namespace {
+const std::string kName = "\"character_name\":\"Konka Terra\"";
+
+void show_character(Rig& r, const char* name = "Konka Terra")
+{
+    r.shared.config.share_name = true;
+    r.shared.latest.character = name;
+}
+} // namespace
+
+TEST(zone_and_heartbeat_carry_the_character_while_the_option_is_on)
+{
+    Rig r;
+    r.have_run();
+    r.in_map(90, true);
+    show_character(r);
+    r.start();
+    CHECK(has(r.tr.last("/zone")->body, kName));
+    r.advance(30s);
+    r.engine.tick();
+    CHECK(has(r.tr.last("/heartbeat")->body, kName));
+}
+
+TEST(the_character_is_never_sent_while_the_option_is_off)
+{
+    Rig r;
+    r.have_run();
+    r.in_map(90, true);
+    r.shared.latest.character = "Konka Terra"; // left over: the setting decides
+    r.start();
+    r.advance(30s);
+    r.engine.tick();
+    for (const auto& q : r.tr.requests) CHECK(!has(q.body, "character_name"));
+}
+
+TEST(general_tracking_carries_the_character_too)
+{
+    Rig r;
+    r.shared.config.tracking_mode = TrackingMode::General;
+    r.in_map(20, true);
+    show_character(r);
+    r.engine.handle(Cmd::StartGeneral);
+    CHECK(has(r.tr.last("/zone")->body, kName));
+}
+
+TEST(switching_the_option_on_or_off_is_sent_at_once)
+{
+    Rig r;
+    r.have_run();
+    r.in_map(90, true);
+    r.start();
+    r.advance(250ms);
+    r.engine.tick();
+    CHECK(r.tr.count("/heartbeat") == 0); // nothing changed: not due
+    show_character(r);
+    r.engine.tick();
+    CHECK(r.tr.count("/heartbeat") == 1);
+    CHECK(has(r.tr.last("/heartbeat")->body, kName));
+    r.shared.config.share_name = false;
+    r.engine.tick();
+    CHECK(r.tr.count("/heartbeat") == 2);
+    CHECK(!has(r.tr.last("/heartbeat")->body, "character_name"));
+    r.engine.tick();
+    CHECK(r.tr.count("/heartbeat") == 2);
+}
+
+TEST(a_failed_name_change_waits_for_the_next_beat_instead_of_repeating)
+{
+    Rig r;
+    r.have_run();
+    r.in_map(90, true);
+    r.start();
+    show_character(r);
+    r.tr.network_error(kRun + "/heartbeat", "down");
+    r.engine.tick();
+    for (int i = 0; i < 10; ++i) {
+        r.advance(250ms);
+        r.engine.tick();
+    }
+    CHECK(r.tr.count("/heartbeat") == 1);
+}

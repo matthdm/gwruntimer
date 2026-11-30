@@ -28,6 +28,7 @@ TEST(config_defaults_are_private_and_runner_mode)
 {
     const Config c{};
     CHECK(!c.share_position);
+    CHECK(!c.share_name);
     CHECK(c.tracking_mode == TrackingMode::Run);
     CHECK(c.token.empty());
 }
@@ -79,4 +80,22 @@ TEST(token_for_header_refuses_control_characters_and_non_ascii)
     CHECK(!valid_token_for_header(""));
     CHECK(!valid_token_for_header("caf\xC3\xA9"));
     CHECK(!valid_token_for_header(std::string("a\0b", 3)));
+}
+
+TEST(character_name_is_read_up_to_the_terminator_as_utf8)
+{
+    const wchar_t buffer[20] = L"Konka Terra";
+    CHECK(character_name_from({buffer, 20}) == "Konka Terra");
+    CHECK(character_name_from(L"René Dubois") == "Ren\xC3\xA9 Dubois");
+    CHECK(character_name_from(L"Nineteen Characters") == "Nineteen Characters");
+}
+
+TEST(character_name_refuses_what_cannot_be_one)
+{
+    CHECK(character_name_from(L"").empty());
+    const wchar_t unset[20] = {};
+    CHECK(character_name_from({unset, 20}).empty());
+    CHECK(character_name_from(L"Twenty Characters Xy").empty()); // longer than a name can be: not a name buffer
+    CHECK(character_name_from(L"Bad\x0001Name").empty());
+    CHECK(character_name_from(L"Odd \xD800 Half").empty());
 }

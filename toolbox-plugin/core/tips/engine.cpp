@@ -55,6 +55,12 @@ std::optional<Pos> Engine::position_to_send()
     return p;
 }
 
+std::string Engine::name_to_send()
+{
+    std::lock_guard g(sh_.m);
+    return sh_.config.share_name ? sh_.latest.character : std::string();
+}
+
 std::pair<uint64_t, std::vector<std::pair<float, float>>> Engine::take_samples()
 {
     const bool share = sharing();
@@ -299,7 +305,8 @@ void Engine::zone()
     }
     // The bounds ride with the zone only while sharing: the site needs them to place the position on the map.
     const bool with_bounds = sharing() && bounds.has_value();
-    const auto body = body_zone(session_, map_id, explorable, position_to_send(), with_bounds ? bounds : std::nullopt);
+    sent_name_ = name_to_send();
+    const auto body = body_zone(session_, map_id, explorable, position_to_send(), with_bounds ? bounds : std::nullopt, sent_name_);
     bounds_sent_ = false; // until the server says it has them
     const auto r = post(4, *base + "/zone", body);
     if (!r.ok()) {
@@ -336,7 +343,9 @@ void Engine::tick()
     // Sharing just went off: do not wait for the next beat to clear the dot and trail on the site.
     const bool just_off = was_sharing_ && !share;
     was_sharing_ = share;
-    if (!just_off && std::chrono::duration_cast<Ms>(now_() - last_beat_) < every) return;
+    // Likewise a change of the character shown, including switching it on or off.
+    const bool renamed = name_to_send() != sent_name_;
+    if (!just_off && !renamed && std::chrono::duration_cast<Ms>(now_() - last_beat_) < every) return;
     last_beat_ = now_();
 
     // Sharing was switched on after this zone was reported, so the server has no bounds for it: report the zone
@@ -360,7 +369,8 @@ void Engine::tick()
         }
     }
     auto [gen, samples] = take_samples();
-    const auto body = body_heartbeat(session_, position_to_send(), samples);
+    sent_name_ = name_to_send(); // noted before the request, so a failed one waits for the next beat
+    const auto body = body_heartbeat(session_, position_to_send(), samples, sent_name_);
     const auto r = post(1, *base + "/heartbeat", body);
     if (r.ok()) {
         if (parse_reply(r.body).ignored) {

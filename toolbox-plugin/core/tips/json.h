@@ -18,11 +18,15 @@ namespace tips {
 std::string body_session(std::string_view session);
 
 /// {"client_session","map_id","is_explorable"} plus x/y when `pos` is given, plus bounds when given (the server stores
-/// them independently of the position; the caller passes them only while sharing).
-std::string body_zone(std::string_view session, uint32_t map_id, bool explorable, std::optional<Pos> pos, std::optional<Bounds> bounds);
+/// them independently of the position; the caller passes them only while sharing), plus "character_name" when
+/// `character` is not empty (the caller passes it only while the runner shows it).
+std::string body_zone(std::string_view session, uint32_t map_id, bool explorable, std::optional<Pos> pos, std::optional<Bounds> bounds,
+    std::string_view character = {});
 
-/// {"client_session"} plus x/y when `pos` is given, plus "points": [[x,y],...] (oldest first) when there are any.
-std::string body_heartbeat(std::string_view session, std::optional<Pos> pos, const std::vector<std::pair<float, float>>& points);
+/// {"client_session"} plus x/y when `pos` is given, plus "points": [[x,y],...] (oldest first) when there are any, plus
+/// "character_name" as for body_zone.
+std::string body_heartbeat(std::string_view session, std::optional<Pos> pos, const std::vector<std::pair<float, float>>& points,
+    std::string_view character = {});
 
 /// The run in a GET /next-run reply, or nothing for {"run":null}, a non-object run, or anything that is not JSON.
 std::optional<NextRun> parse_next_run(std::string_view json);

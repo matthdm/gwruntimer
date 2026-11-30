@@ -367,3 +367,21 @@ TEST(the_final_end_request_is_not_retried_once_the_wait_has_given_up)
     CHECK(std::chrono::steady_clock::now() - t0 < 1500ms);
     CHECK(st->count("/presence/end") == 1); // cut at 300 ms and not tried again
 }
+
+TEST(the_character_is_kept_only_while_the_runner_shows_it)
+{
+    auto st = std::make_shared<State>();
+    Uplink up(std::make_unique<Fake>(st), with_token());
+    CHECK(!up.wants_character());
+    up.set_character("Konka Terra");
+    CHECK(up.latest().character.empty());
+    up.update_config([](Config& c) { c.share_name = true; });
+    CHECK(up.wants_character());
+    up.set_character("Konka Terra");
+    up.set_character(""); // a read that failed (a loading screen) does not forget the name
+    CHECK(up.latest().character == "Konka Terra");
+    up.push_zone(90, true, std::nullopt);
+    CHECK(up.latest().character == "Konka Terra");
+    up.update_config([](Config& c) { c.share_name = false; });
+    CHECK(up.latest().character.empty());
+}

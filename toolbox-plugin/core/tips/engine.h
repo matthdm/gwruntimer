@@ -64,6 +64,7 @@ private:
     bool sharing();
     std::optional<std::string> track_base() const;
     std::optional<Pos> position_to_send();
+    std::string name_to_send(); // empty while the runner does not show their character
     std::pair<uint64_t, std::vector<std::pair<float, float>>> take_samples();
 
     void refresh(bool keep_message);
@@ -88,6 +89,7 @@ private:
     uint64_t retry_gen_ = 0;      // the zone whose bounds are being re-reported
     int zone_retries_ = 0;        // capped, so a zone the server keeps refusing cannot starve the heartbeats
     bool was_sharing_ = false;    // to notice the moment sharing is switched off
+    std::string sent_name_;       // the character name in the last zone or beat, to send a change at once
 };
 
 } // namespace tips

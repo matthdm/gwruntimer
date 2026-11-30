@@ -163,6 +163,19 @@ void Uplink::update_config(const std::function<void(Config&)>& change)
     change(shared_.config);
     if (tracking) shared_.config.tracking_mode = mode; // the mode cannot change while tracking
     shared_.config.token = clean_token(shared_.config.token);
+    if (!shared_.config.share_name) shared_.latest.character.clear();
+}
+
+bool Uplink::wants_character() const
+{
+    std::lock_guard g(shared_.m);
+    return shared_.config.share_name;
+}
+
+void Uplink::set_character(std::string name)
+{
+    std::lock_guard g(shared_.m);
+    if (shared_.config.share_name && !name.empty()) shared_.latest.character = std::move(name);
 }
 
 void Uplink::push_zone(const uint32_t map_id, const bool explorable, const std::optional<Bounds> bounds)

@@ -55,6 +55,13 @@ void append_pos(std::string& out, const Pos& p)
     append_float(out, p.y);
 }
 
+void append_character(std::string& out, const std::string_view character)
+{
+    if (character.empty()) return;
+    out += ",\"character_name\":";
+    append_string(out, character);
+}
+
 /// At most `max_chars` Unicode characters of `s` (never cuts a UTF-8 sequence in half).
 std::string truncate_chars(const std::string& s, const std::size_t max_chars)
 {
@@ -100,7 +107,8 @@ std::string body_session(const std::string_view session)
     return out;
 }
 
-std::string body_zone(const std::string_view session, const uint32_t map_id, const bool explorable, const std::optional<Pos> pos, const std::optional<Bounds> bounds)
+std::string body_zone(const std::string_view session, const uint32_t map_id, const bool explorable, const std::optional<Pos> pos, const std::optional<Bounds> bounds,
+    const std::string_view character)
 {
     std::string out = "{\"client_session\":";
     append_string(out, session);
@@ -117,11 +125,13 @@ std::string body_zone(const std::string_view session, const uint32_t map_id, con
         }
         out += ']';
     }
+    append_character(out, character);
     out += '}';
     return out;
 }
 
-std::string body_heartbeat(const std::string_view session, const std::optional<Pos> pos, const std::vector<std::pair<float, float>>& points)
+std::string body_heartbeat(const std::string_view session, const std::optional<Pos> pos, const std::vector<std::pair<float, float>>& points,
+    const std::string_view character)
 {
     std::string out = "{\"client_session\":";
     append_string(out, session);
@@ -138,6 +148,7 @@ std::string body_heartbeat(const std::string_view session, const std::optional<P
         }
         out += ']';
     }
+    append_character(out, character);
     out += '}';
     return out;
 }

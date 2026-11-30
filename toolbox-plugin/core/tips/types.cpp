@@ -27,6 +27,30 @@ std::string clean_token(const std::string_view raw)
     return std::string(trimmed);
 }
 
+std::string character_name_from(const std::wstring_view buffer)
+{
+    const auto name = buffer.substr(0, buffer.find(L'\0')); // npos: the whole view
+    if (name.size() > kMaxName) return {};
+    std::string out;
+    for (const wchar_t w : name) {
+        const auto c = static_cast<unsigned>(w);
+        if (c < 0x20 || (c >= 0xD800 && c <= 0xDFFF) || c > 0xFFFF) return {};
+        if (c < 0x80) {
+            out += static_cast<char>(c);
+        }
+        else if (c < 0x800) {
+            out += static_cast<char>(0xC0 | (c >> 6));
+            out += static_cast<char>(0x80 | (c & 0x3F));
+        }
+        else {
+            out += static_cast<char>(0xE0 | (c >> 12));
+            out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (c & 0x3F));
+        }
+    }
+    return out;
+}
+
 bool Pos::is_sane() const
 {
     return std::isfinite(x) && std::isfinite(y) && std::fabs(x) <= kMaxCoord && std::fabs(y) <= kMaxCoord;

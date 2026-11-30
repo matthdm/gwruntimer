@@ -32,6 +32,7 @@ public:
 
 private:
     void sample_position();
+    void sample_character(); // only reads the name while the runner shows it
     std::optional<tips::Bounds> read_bounds() const;
     void draw_panel();
 

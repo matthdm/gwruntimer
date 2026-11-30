@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -23,6 +24,8 @@ struct Latest {
     /// The current map's coordinate bounds. Only ever filled while sharing.
     std::optional<Bounds> bounds;
     std::optional<std::pair<Pos, Tp>> pos;
+    /// The character being played, as UTF-8. Only ever filled while the runner shows it.
+    std::string character;
     /// One position per sample interval since the last heartbeat, oldest first. Only filled while sharing.
     std::deque<std::pair<float, float>> samples;
     std::optional<Tp> last_sample;

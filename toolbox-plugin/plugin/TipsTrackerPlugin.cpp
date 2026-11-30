@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include <GWCA/Constants/Constants.h>
+#include <GWCA/Context/CharContext.h>
 #include <GWCA/Context/MapContext.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/Managers/AgentMgr.h>
@@ -76,14 +77,17 @@ void TipsTrackerPlugin::LoadSettings(const wchar_t* folder)
     settings_folder_ = folder;
     std::string token;
     bool share = false;
+    bool share_name = false;
     std::string mode = tips::to_string(tips::TrackingMode::Run);
     LoadSetting("token", token);
     LoadSetting("share_position", share);
+    LoadSetting("share_name", share_name);
     LoadSetting("tracking_mode", mode);
     if (!uplink_) return;
     uplink_->update_config([&](tips::Config& c) {
         c.token = token;
         c.share_position = share;
+        c.share_name = share_name;
         c.tracking_mode = tips::mode_from_string(mode).value_or(tips::TrackingMode::Run);
     });
     const auto cleaned = uplink_->config().token;
@@ -96,12 +100,20 @@ void TipsTrackerPlugin::SaveSettings(const wchar_t* folder)
         const auto c = uplink_->config();
         SaveSetting("token", c.token);
         SaveSetting("share_position", c.share_position);
+        SaveSetting("share_name", c.share_name);
         SaveSetting("tracking_mode", std::string(tips::to_string(c.tracking_mode)));
     }
     ToolboxUIPlugin::SaveSettings(folder);
 }
 
-// ---------- reading the game (only coordinates and map ids, never a name) ----------
+// ---------- reading the game (coordinates and map ids; the character's name only if the runner shows it) ----------
+
+void TipsTrackerPlugin::sample_character()
+{
+    if (!uplink_->wants_character()) return;
+    const auto* c = GW::GetCharContext();
+    if (c) uplink_->set_character(tips::character_name_from({c->player_name, std::size(c->player_name)}));
+}
 
 std::optional<tips::Bounds> TipsTrackerPlugin::read_bounds() const
 {
@@ -125,6 +137,7 @@ void TipsTrackerPlugin::Update(const float delta_seconds)
     const auto map_id = static_cast<uint32_t>(GW::Map::GetMapID());
 
     if (const auto zone = zone_.update(loaded, map_id, instance)) {
+        sample_character(); // first, so the zone report names the character who has just arrived
         // The map's bounds are read only while the runner is sharing their position.
         uplink_->push_zone(zone->map_id, zone->explorable, uplink_->sharing() ? read_bounds() : std::nullopt);
     }
@@ -136,6 +149,7 @@ void TipsTrackerPlugin::Update(const float delta_seconds)
     }
     const bool panel_open = GetVisiblePtr() && *GetVisiblePtr();
     if (panel_open || uplink_->sharing()) sample_position();
+    sample_character();
 }
 
 // ---------- the panel ----------
@@ -222,6 +236,17 @@ void TipsTrackerPlugin::draw_panel()
         if (share) ImGui::TextDisabled("Your position and the trail in this zone are public on the TIPS site while this is on.");
     }
 
+    // Both modes. Off until the runner ticks it.
+    bool share_name = cfg.share_name;
+    if (ImGui::Checkbox("Show the character I'm playing", &share_name)) {
+        uplink_->update_config([&](tips::Config& c) { c.share_name = share_name; });
+        if (!settings_folder_.empty()) SaveSettings(settings_folder_.c_str());
+    }
+    if (share_name) {
+        const auto name = uplink_->latest().character;
+        ImGui::TextWrapped("While tracking, TIPS shows %s instead of your shop's first in-game name.", name.empty() ? "your character's name" : name.c_str());
+    }
+
     if (status.busy) ImGui::TextDisabled("Working...");
     if (!status.message.empty()) ImGui::TextWrapped("%s", status.message.c_str());
 
@@ -234,5 +259,5 @@ void TipsTrackerPlugin::draw_panel()
         if (latest.bounds) ImGui::Text("Bounds [%.0f %.0f %.0f %.0f]", (*latest.bounds)[0], (*latest.bounds)[1], (*latest.bounds)[2], (*latest.bounds)[3]);
         else ImGui::TextDisabled("Bounds: read only while sharing.");
     }
-    ImGui::TextDisabled("Sent to TIPS only while a run is active: map ID, town or explorable, and (if sharing) x/y.");
+    ImGui::TextDisabled("Sent to TIPS only while tracking: map ID, town or explorable,\nand, if you switch them on, x/y and your character's name.");
 }

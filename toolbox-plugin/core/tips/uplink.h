@@ -44,6 +44,10 @@ public:
     void set_bounds(std::optional<Bounds> bounds);
     /// The character's latest position, if it could be read. Kept for the trail only while sharing.
     void set_position(std::optional<Pos> pos);
+    /// Whether the runner shows their character: only then should the caller read its name.
+    bool wants_character() const;
+    /// The character being played. Ignored while not shown; an empty name (a failed read) keeps the last one.
+    void set_character(std::string name);
 
     void refresh();
     void start_run();

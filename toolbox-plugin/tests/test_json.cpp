@@ -143,3 +143,12 @@ TEST(error_text_uses_the_servers_error_capped_at_120)
     CHECK(error_text(R"({"error":7})") == "Request failed");
     CHECK(error_text("", "Custom") == "Custom");
 }
+
+TEST(zone_and_heartbeat_carry_the_character_only_when_given)
+{
+    const std::string name = "\"character_name\":\"Konka Terra\"";
+    CHECK(body_zone("s", 90, true, std::nullopt, std::nullopt, "Konka Terra").find(name) != std::string::npos);
+    CHECK(body_heartbeat("s", std::nullopt, {}, "Konka Terra").find(name) != std::string::npos);
+    CHECK(body_zone("s", 90, true, std::nullopt, std::nullopt).find("character_name") == std::string::npos);
+    CHECK(body_heartbeat("s", std::nullopt, {}, "").find("character_name") == std::string::npos);
+}

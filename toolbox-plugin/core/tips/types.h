@@ -26,10 +26,18 @@ inline constexpr std::size_t kMaxToken = 100;
 /// Trims ASCII whitespace from both ends and cuts the token to kMaxToken characters.
 std::string clean_token(std::string_view raw);
 
+/// A character name has at most this many characters.
+inline constexpr std::size_t kMaxName = 19;
+
+/// The character name in the game's name buffer (read up to its terminator) as UTF-8. Empty if it cannot be a name:
+/// nothing there, longer than a name can be, or holding control characters or surrogates.
+std::string character_name_from(std::wstring_view buffer);
+
 /// Saved in the plugin's Toolbox settings. The token is like a password: it can post as this runner.
 struct Config {
     std::string token;
     bool share_position = false; // off unless the runner turns it on
+    bool share_name = false;     // show the character being played; off unless the runner turns it on
     TrackingMode tracking_mode = TrackingMode::Run;
 };
 
